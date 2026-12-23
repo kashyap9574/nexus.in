@@ -161,6 +161,7 @@ footer p{width:100%;font-size:15px;border-top:1px solid #ffffff2b;padding-top:20
  .steps{grid-template-columns:repeat(2,minmax(0,1fr))}
  .quay dl{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
+@media(min-width:861px) and (max-width:1240px){h1{font-size:7.1vw}.ln{white-space:nowrap}.pitch{gap:20px 40px}}
 @media(max-width:860px){
  #burger{display:grid;place-items:center;width:48px;height:48px;border:0;background:none;cursor:pointer}
  #burger svg{width:28px;stroke:var(--leaf);stroke-width:2.5;stroke-linecap:round}
