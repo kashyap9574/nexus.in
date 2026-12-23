@@ -223,9 +223,9 @@
 <script>
 (function(){
   'use strict';
-  /* Google Apps Script web app that stores enquiries for the admin panel (inbox.html). */
-  var ENDPOINT = 'https://script.google.com/macros/s/AKfycbz6EIDEEmKxd6ar4XUpuvkZJ08MY17TvGehPcipmguuBXgtk3bXGnKsBkZfyx_dTm_c5w/exec';
-  var LIVE = /(^|\.)nexusfreshexport\.in$/.test(location.hostname);   /* previews never write to the inbox */
+  /* Cloudflare Worker that emails each enquiry to info@nexusfreshexport.in. Nothing is stored. */
+  var ENDPOINT = 'https://nexus-fresh-enquiry.kashyapbhesaniya16.workers.dev/enquiry';
+  var LIVE = /(^|\.)nexusfreshexport\.in$/.test(location.hostname);   /* previews never send an enquiry */
   /* Mobile number: write it here, for example '+91 98765 43210', and the contact line,
      footer and WhatsApp button come back. Empty means no number is shown anywhere. */
   var PHONE = '';
@@ -401,18 +401,16 @@
   }
   form.addEventListener('input', refreshWa); form.addEventListener('change', refreshWa); refreshWa();
 
-  /* A hidden form posted into a hidden iframe: works in every browser without CORS.
-     done(true) once the server has answered, done(false) if it has not within 20 seconds. */
+  /* done(true) only once the server says the email was accepted, done(false) on any error or after 20 seconds.
+     text/plain keeps this a simple request, so the browser sends no preflight. */
   function record(data, done){
     if (!LIVE) return;
-    var n = 'nfe' + Date.now(), frame = document.createElement('iframe'), f = document.createElement('form'), i = document.createElement('input'), over = false;
-    function end(ok){ if (over) return; over = true; if (done) done(ok); setTimeout(function(){ frame.remove(); }, 1000); }
-    frame.name = n; frame.style.display = f.style.display = 'none';
-    f.method = 'POST'; f.action = ENDPOINT; f.target = n;
-    i.type = 'hidden'; i.name = 'payload'; i.value = JSON.stringify({action:'submit', data:data});
-    f.appendChild(i); document.body.appendChild(frame); document.body.appendChild(f);
-    frame.addEventListener('load', function(){ end(true); });
-    f.submit(); f.remove(); setTimeout(function(){ end(false); }, 20000);
+    var over = false;
+    function end(ok){ if (over) return; over = true; if (done) done(ok); }
+    setTimeout(function(){ end(false); }, 20000);
+    fetch(ENDPOINT, {method:'POST', keepalive:true, headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify(data)})
+      .then(function(r){ return r.json(); })
+      .then(function(r){ end(r.ok === true); }, function(){ end(false); });
   }
   waBtn.addEventListener('click', function(){ var d = fields(); if (d.name) record(d); });
 
